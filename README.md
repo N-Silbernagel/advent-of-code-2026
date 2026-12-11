@@ -29,6 +29,8 @@ Each solved part should have two checks through the day's `solve` function.
 
 The real-input test skips when the input file is missing. To verify a refactor against real data, put the original input in place and run `zig build test --summary all`. Check the summary for skips. If you use a different account's input, its expected answers need to match that input.
 
+Day 01 also runs 256 seeded inventories through the solver and compares the results with a reference that counts IDs in a hash map. The tests cover shuffled records and ties at the selection cutoff. To replay a failure, call `check_inventory_seed` with the reported seed in place of the test loop.
+
 ## Project conventions
 
 - Name limits and check them at the boundary. The runner caps input at 1 MiB and uses fixed storage. Pick explicit limits for any puzzle scratch space.

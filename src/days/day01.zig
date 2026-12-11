@@ -128,3 +128,79 @@ test "both parts match the real puzzle input" {
     try std.testing.expectEqual(@as(i64, 329571312), answers.part_one);
     try std.testing.expectEqual(@as(?i64, 158870400), answers.part_two);
 }
+
+test "both parts match a reference across seeded inventories" {
+    const seed_count = 256;
+    for (0..seed_count) |seed| {
+        check_inventory_seed(seed) catch |err| {
+            std.debug.print("Day 01 differential test failed at seed {d}\n", .{seed});
+            return err;
+        };
+    }
+}
+
+fn check_inventory_seed(seed: u64) !void {
+    const distinct_ids = 8;
+    const copies_max = 8;
+    const id_base_max = 900;
+
+    var prng = std.Random.DefaultPrng.init(seed);
+    const random = prng.random();
+    const id_base = random.intRangeAtMost(i64, 0, id_base_max);
+    var records: [distinct_ids * copies_max]i64 = undefined;
+    var record_count: usize = 0;
+    for (0..distinct_ids) |offset| {
+        const id = id_base + @as(i64, @intCast(offset));
+        const count = random.intRangeAtMost(usize, 1, copies_max);
+        @memset(records[record_count..][0..count], id);
+        record_count += count;
+    }
+
+    const ids = records[0..record_count];
+    const expected = reference_answers(ids);
+    random.shuffle(i64, ids);
+
+    // Every generated ID has at most three digits plus a newline.
+    var input_storage: [records.len * 4]u8 = undefined;
+    var input = std.io.fixedBufferStream(&input_storage);
+    for (ids) |id| try input.writer().print("{d}\n", .{id});
+    const actual = solve(input.getWritten());
+
+    if (expected) |answers| {
+        try std.testing.expectEqual(answers, try actual);
+    } else |err| {
+        try std.testing.expectError(err, actual);
+    }
+}
+
+fn reference_answers(ids: []const i64) !puzzle.Answers {
+    const allocator = std.testing.allocator;
+    var counts = std.AutoHashMap(i64, usize).init(allocator);
+    defer counts.deinit();
+    for (ids) |id| {
+        const entry = try counts.getOrPut(id);
+        if (!entry.found_existing) entry.value_ptr.* = 0;
+        entry.value_ptr.* += 1;
+    }
+
+    const entries = try allocator.alloc(InventoryEntry, counts.count());
+    defer allocator.free(entries);
+    var iterator = counts.iterator();
+    for (entries) |*entry| {
+        const item = iterator.next().?;
+        entry.* = .{ .id = item.key_ptr.*, .count = item.value_ptr.* };
+    }
+    std.mem.sort(InventoryEntry, entries, {}, struct {
+        fn less_frequent(_: void, left: InventoryEntry, right: InventoryEntry) bool {
+            return left.count < right.count;
+        }
+    }.less_frequent);
+
+    const last = entries.len - 1;
+    if (entries[last - 2].count == entries[last - 3].count) return error.AmbiguousTopIds;
+    if (entries[2].count == entries[3].count) return error.AmbiguousBottomIds;
+    return .{
+        .part_one = entries[last].id * entries[last - 1].id * entries[last - 2].id,
+        .part_two = entries[0].id * entries[1].id * entries[2].id,
+    };
+}
