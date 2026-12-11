@@ -2,6 +2,7 @@ const std = @import("std");
 const puzzle = @import("puzzle.zig");
 const day01 = @import("days/day01.zig");
 const day02 = @import("days/day02.zig");
+const day03 = @import("days/day03.zig");
 const day04 = @import("days/day04.zig");
 
 const day_max = 25;
@@ -33,6 +34,7 @@ fn run() !void {
     const solve: *const fn ([]const u8) anyerror!puzzle.Answers = switch (day) {
         1 => &day01.solve,
         2 => &day02.solve,
+        3 => &day03.solve,
         4 => &day04.solve,
         else => return error.DayNotRegistered,
     };
@@ -81,5 +83,6 @@ test "input at the limit is accepted and an extra byte is rejected" {
 test {
     _ = day01;
     _ = day02;
+    _ = day03;
     _ = day04;
 }
