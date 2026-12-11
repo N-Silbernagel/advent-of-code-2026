@@ -3,7 +3,6 @@ const puzzle = @import("puzzle.zig");
 const day01 = @import("days/day01.zig");
 
 const day_max = 25;
-const input_size_max = 1024 * 1024;
 const usage = "Usage: aoc <day> < input.txt\n";
 
 pub fn main() void {
@@ -12,7 +11,7 @@ pub fn main() void {
         (switch (err) {
             error.InvalidDay => stderr.writeAll(usage),
             error.DayNotRegistered => stderr.writeAll("No solver registered for that day.\n"),
-            error.InputTooLarge => stderr.print("Input exceeds {d} bytes.\n", .{input_size_max}),
+            error.InputTooLarge => stderr.print("Input exceeds {d} bytes.\n", .{puzzle.input_size_max}),
             else => stderr.print("Error: {s}\n", .{@errorName(err)}),
         }) catch {};
         std.process.exit(1);
@@ -34,7 +33,7 @@ fn run() !void {
         else => return error.DayNotRegistered,
     };
 
-    var input_storage: [input_size_max + 1]u8 = undefined;
+    var input_storage: [puzzle.input_size_max + 1]u8 = undefined;
     const input = try read_input(std.io.getStdIn().reader(), &input_storage);
     const answers: puzzle.Answers = try solve(input);
     const stdout = std.io.getStdOut().writer();

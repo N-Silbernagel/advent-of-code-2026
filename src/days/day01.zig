@@ -115,3 +115,16 @@ test "part one accepts more than six distinct IDs" {
     const answers = try solve(input);
     try std.testing.expectEqual(@as(i64, 574 * 332 * 993), answers.part_one);
 }
+
+test "both parts match the real puzzle input" {
+    const allocator = std.testing.allocator;
+    const input = std.fs.cwd().readFileAlloc(allocator, "inputs/01.txt", puzzle.input_size_max) catch |err| switch (err) {
+        error.FileNotFound => return error.SkipZigTest,
+        else => return err,
+    };
+    defer allocator.free(input);
+
+    const answers = try solve(input);
+    try std.testing.expectEqual(@as(i64, 329571312), answers.part_one);
+    try std.testing.expectEqual(@as(?i64, 158870400), answers.part_two);
+}

@@ -1,6 +1,6 @@
 # Advent of Code 2026
 
-Advent of Code solutions in Zig, following [TigerStyle](https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md).
+Advent of Code 2026 solutions in Zig, following TigerBeetle's [TigerStyle](https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md).
 
 ## Run locally
 
@@ -9,16 +9,25 @@ Use Zig 0.14.1. Put your puzzle input in `inputs/01.txt` and run the binary with
 ```sh
 zig build
 ./zig-out/bin/aoc 01 < inputs/01.txt
-zig build test
+zig build test --summary all
 ```
 
 Day 01 solves both parts. The runner prints one answer per implemented part, in order. The runner reports errors on stderr and exits with status 1.
 
 ## Add a day
 
-1. Copy `src/days/day01.zig` to a new day file and register its `solve` function in the switch in `src/main.zig`.
+1. Create a day module in `src/days/` and register its `solve` function in the switch in `src/main.zig`.
 2. Take a read-only input slice in `solve` and return Part 1 and, when implemented, Part 2. Answers use signed 64-bit integers.
-3. Put tests for the published examples next to the solver and reference the day module in the root test block so Zig discovers them.
+3. Put the day's example and real-input tests next to the solver. Reference the day module in the root test block so Zig discovers them.
+
+## Regression tests
+
+Each solved part should have two checks through the day's `solve` function.
+
+- **Published example.** Keep the example inline in the test and assert the answer given in the puzzle. This test runs in every checkout.
+- **Real puzzle input.** Read `inputs/NN.txt` and assert the answers accepted by Advent of Code or verified independently. Keep the expected answers in the test and the input in the Git-ignored `inputs/` directory.
+
+The real-input test skips when the input file is missing. To verify a refactor against real data, put the original input in place and run `zig build test --summary all`. Check the summary for skips. If you use a different account's input, its expected answers need to match that input.
 
 ## Project conventions
 
