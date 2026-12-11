@@ -12,7 +12,6 @@ pub fn main() void {
         (switch (err) {
             error.InvalidDay => stderr.writeAll(usage),
             error.DayNotRegistered => stderr.writeAll("No solver registered for that day.\n"),
-            error.PuzzleNotImplemented => stderr.writeAll("This day's solver is still a stub.\n"),
             error.InputTooLarge => stderr.print("Input exceeds {d} bytes.\n", .{input_size_max}),
             else => stderr.print("Error: {s}\n", .{@errorName(err)}),
         }) catch {};
@@ -38,7 +37,9 @@ fn run() !void {
     var input_storage: [input_size_max + 1]u8 = undefined;
     const input = try read_input(std.io.getStdIn().reader(), &input_storage);
     const answers: puzzle.Answers = try solve(input);
-    try std.io.getStdOut().writer().print("{d}\n{d}\n", .{ answers.part_one, answers.part_two });
+    const stdout = std.io.getStdOut().writer();
+    try stdout.print("{d}\n", .{answers.part_one});
+    if (answers.part_two) |part_two| try stdout.print("{d}\n", .{part_two});
 }
 
 fn parse_day(arg: []const u8) error{InvalidDay}!u8 {

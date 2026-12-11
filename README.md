@@ -12,12 +12,12 @@ zig build
 zig build test
 ```
 
-Day 01 is registered as a stub. Once implemented, it prints the two answers on separate lines, in part order. The runner reports errors on stderr and exits with status 1.
+Day 01 solves both parts. The runner prints one answer per implemented part, in order. The runner reports errors on stderr and exits with status 1.
 
 ## Add a day
 
 1. Copy `src/days/day01.zig` to a new day file and register its `solve` function in the switch in `src/main.zig`.
-2. Take a read-only input slice in `solve` and return both answers. The shared result currently uses signed 64-bit integers.
+2. Take a read-only input slice in `solve` and return Part 1 and, when implemented, Part 2. Answers use signed 64-bit integers.
 3. Put tests for the published examples next to the solver and reference the day module in the root test block so Zig discovers them.
 
 ## Project conventions
