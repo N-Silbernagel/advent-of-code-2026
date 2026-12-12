@@ -38,6 +38,7 @@ pub fn solve(input: []const u8) !puzzle.Answers {
         const id = ids[start];
         var end = start + 1;
         while (end < ids.len and ids[end] == id) : (end += 1) {}
+        if (end < ids.len) std.debug.assert(ids[end] > id);
 
         const entry = InventoryEntry{ .id = id, .count = end - start };
         rank(&most, entry, .gt);
@@ -46,6 +47,7 @@ pub fn solve(input: []const u8) !puzzle.Answers {
     }
 
     if (most[selected_id_count - 1].count == 0) return error.TooFewIds;
+    std.debug.assert(least[selected_id_count - 1].count > 0);
     if (most[selected_id_count - 1].count == most[selected_id_count].count) return error.AmbiguousTopIds;
     if (least[selected_id_count - 1].count == least[selected_id_count].count) return error.AmbiguousBottomIds;
 
@@ -56,6 +58,9 @@ pub fn solve(input: []const u8) !puzzle.Answers {
 }
 
 fn rank(ranking: *Ranking, entry: InventoryEntry, order: std.math.Order) void {
+    std.debug.assert(entry.count > 0);
+    std.debug.assert(order != .eq);
+
     var candidate = entry;
     for (ranking) |*slot| {
         if (slot.count == 0) {
@@ -66,14 +71,23 @@ fn rank(ranking: *Ranking, entry: InventoryEntry, order: std.math.Order) void {
             std.mem.swap(InventoryEntry, &candidate, slot);
         }
     }
+
+    for (ranking[1..], 0..) |slot, i| {
+        if (slot.count == 0) continue;
+        const previous = ranking[i];
+        std.debug.assert(previous.count > 0);
+        std.debug.assert(std.math.order(slot.count, previous.count) != order);
+    }
 }
 
 fn multiply_ids(entries: *const [selected_id_count]InventoryEntry) !i64 {
     for (entries) |entry| {
+        std.debug.assert(entry.count > 0);
         if (entry.id == 0) return 0;
     }
     var product: i64 = 1;
     for (entries) |entry| {
+        std.debug.assert(entry.id > 0);
         product = try std.math.mul(i64, product, entry.id);
     }
     return product;

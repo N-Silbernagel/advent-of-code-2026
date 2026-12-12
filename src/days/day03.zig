@@ -21,6 +21,9 @@ pub fn solve(input: []const u8) !puzzle.Answers {
         height += 1;
     }
 
+    std.debug.assert(height > 0);
+    std.debug.assert((height - 1) * stride + width <= map.len);
+
     var aligned: i64 = 0;
     var total: i64 = 0;
     for (0..height) |y| {
@@ -32,6 +35,9 @@ pub fn solve(input: []const u8) !puzzle.Answers {
             const dx_max = @min(width - 1 - x, height - 1 - y);
             for (1..dx_max + 1) |dx| {
                 const dy_max = @min(x, height - 1 - y - dx);
+                std.debug.assert(x + dx < width);
+                std.debug.assert(dy_max <= x);
+                std.debug.assert(y + dx + dy_max < height);
                 for (0..dy_max + 1) |dy| {
                     if (map[(y + dy) * stride + x + dx] != '#') continue;
                     if (map[(y + dx) * stride + x - dy] != '#') continue;
@@ -44,6 +50,7 @@ pub fn solve(input: []const u8) !puzzle.Answers {
         }
     }
 
+    std.debug.assert(aligned <= total);
     return .{ .part_one = aligned, .part_two = total };
 }
 

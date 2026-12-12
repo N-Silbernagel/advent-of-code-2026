@@ -19,10 +19,13 @@ pub fn solve(input: []const u8) !puzzle.Answers {
         }
 
         part_one += @intCast(shortest_period(line));
+        std.debug.assert(joined_len + line.len <= input.len);
         @memcpy(joined[joined_len..][0..line.len], line);
         joined_len += line.len;
     }
     if (joined_len == 0) return error.InvalidBarcode;
+    std.debug.assert(part_one > 0);
+    std.debug.assert(part_one <= joined_len);
 
     return .{
         .part_one = part_one,
@@ -32,6 +35,7 @@ pub fn solve(input: []const u8) !puzzle.Answers {
 
 fn shortest_period(barcode: []const u8) usize {
     std.debug.assert(barcode.len > 0);
+    std.debug.assert(barcode.len <= puzzle.input_size_max);
 
     // Every position in a residue class prints from the same instruction.
     period: for (1..barcode.len) |length| {

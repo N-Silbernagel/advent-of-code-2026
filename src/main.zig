@@ -41,6 +41,7 @@ fn run() !void {
 
     var input_storage: [puzzle.input_size_max + 1]u8 = undefined;
     const input = try read_input(std.io.getStdIn().reader(), &input_storage);
+    std.debug.assert(input.len <= puzzle.input_size_max);
     const answers: puzzle.Answers = try solve(input);
     const stdout = std.io.getStdOut().writer();
     try stdout.print("{d}\n", .{answers.part_one});
@@ -60,6 +61,7 @@ fn parse_day(arg: []const u8) error{InvalidDay}!u8 {
 fn read_input(reader: anytype, buffer: []u8) ![]const u8 {
     std.debug.assert(buffer.len > 0);
     const size = try reader.readAll(buffer);
+    std.debug.assert(size <= buffer.len);
     if (size == buffer.len) return error.InputTooLarge;
     return buffer[0..size];
 }

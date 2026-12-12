@@ -17,6 +17,9 @@ pub fn solve(input: []const u8) !puzzle.Answers {
     for (program) |color| {
         const next = std.mem.indexOfScalar(u8, colors, color) orelse return error.InvalidColor;
         const steps = if (next > current) next - current else colors.len - current + next;
+        std.debug.assert(steps >= 1);
+        std.debug.assert(steps <= colors.len);
+        std.debug.assert((current + steps) % colors.len == next);
         distance += @intCast(steps);
         counts[next] += 1;
         current = next;
@@ -33,6 +36,10 @@ pub fn solve(input: []const u8) !puzzle.Answers {
         previous_offset = offset;
     }
 
+    // In reverse color order, the shortfalls from full turns sum to the final offset.
+    const full_turns = @as(i128, program.len) * colors.len;
+    std.debug.assert(rearranged_distance == full_turns - previous_offset);
+    std.debug.assert(rearranged_distance >= distance);
     return .{ .part_one = distance, .part_two = rearranged_distance };
 }
 
