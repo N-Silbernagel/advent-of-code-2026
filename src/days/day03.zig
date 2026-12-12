@@ -30,8 +30,9 @@ pub fn solve(input: []const u8) !puzzle.Answers {
         for (0..width) |x| {
             if (map[y * stride + x] != '#') continue;
 
-            // Start at the topmost corner, breaking ties to the left.
-            // The side (dx, dy) rotates 90 degrees to (-dy, dx).
+            // Each square has one topmost corner after breaking ties to the left.
+            // Rotating (dx, dy) to (-dy, dx) fixes the other side. The two sides
+            // extend dx to the right, dy to the left, and together dx + dy down.
             const dx_max = @min(width - 1 - x, height - 1 - y);
             for (1..dx_max + 1) |dx| {
                 const dy_max = @min(x, height - 1 - y - dx);
@@ -77,7 +78,11 @@ test "rejects malformed forest maps" {
 }
 
 test "real forest input" {
-    const input = std.fs.cwd().readFileAlloc(std.testing.allocator, "inputs/03.txt", puzzle.input_size_max) catch |err| switch (err) {
+    const input = std.fs.cwd().readFileAlloc(
+        std.testing.allocator,
+        "inputs/03.txt",
+        puzzle.input_size_max,
+    ) catch |err| switch (err) {
         error.FileNotFound => return error.SkipZigTest,
         else => return err,
     };

@@ -5,14 +5,19 @@ const selected_id_count = 3;
 
 const InventoryEntry = struct {
     id: i64,
-    count: usize,
+    count: u32,
 };
 
+// Only a tie across the cutoff changes which IDs we multiply. Keep the first excluded ID.
 const Ranking = [selected_id_count + 1]InventoryEntry;
 
 // N one-digit IDs need at least 2*N - 1 bytes, including separators.
 const record_count_max = (puzzle.input_size_max + 1) / 2;
 pub const Scratch = [record_count_max]i64;
+
+comptime {
+    std.debug.assert(record_count_max <= std.math.maxInt(u32));
+}
 
 pub fn solve(input: []const u8, storage: *Scratch) !puzzle.Answers {
     if (input.len > puzzle.input_size_max) return error.InputTooLarge;
@@ -20,7 +25,10 @@ pub fn solve(input: []const u8, storage: *Scratch) !puzzle.Answers {
     var record_count: usize = 0;
     var lines = std.mem.splitScalar(u8, records, '\n');
     while (lines.next()) |record| {
-        const line = if (std.mem.endsWith(u8, record, "\r")) record[0 .. record.len - 1] else record;
+        const line = if (std.mem.endsWith(u8, record, "\r"))
+            record[0 .. record.len - 1]
+        else
+            record;
         if (line.len == 0) return error.InvalidId;
         for (line) |byte| {
             if (!std.ascii.isDigit(byte)) return error.InvalidId;
@@ -30,6 +38,7 @@ pub fn solve(input: []const u8, storage: *Scratch) !puzzle.Answers {
         record_count += 1;
     }
 
+    // Sorting turns each ID's occurrences into one run, so we can rank it and discard it.
     const ids = storage[0..record_count];
     std.mem.sort(i64, ids, {}, std.sort.asc(i64));
     const empty_ranking: Ranking = @splat(.{ .id = 0, .count = 0 });
@@ -42,16 +51,17 @@ pub fn solve(input: []const u8, storage: *Scratch) !puzzle.Answers {
         while (end < ids.len and ids[end] == id) : (end += 1) {}
         if (end < ids.len) std.debug.assert(ids[end] > id);
 
-        const entry = InventoryEntry{ .id = id, .count = end - start };
+        const entry = InventoryEntry{ .id = id, .count = @intCast(end - start) };
         rank(&most, entry, .gt);
         rank(&least, entry, .lt);
         start = end;
     }
 
-    if (most[selected_id_count - 1].count == 0) return error.TooFewIds;
-    std.debug.assert(least[selected_id_count - 1].count > 0);
-    if (most[selected_id_count - 1].count == most[selected_id_count].count) return error.AmbiguousTopIds;
-    if (least[selected_id_count - 1].count == least[selected_id_count].count) return error.AmbiguousBottomIds;
+    const last = selected_id_count - 1;
+    if (most[last].count == 0) return error.TooFewIds;
+    std.debug.assert(least[last].count > 0);
+    if (most[last].count == most[selected_id_count].count) return error.AmbiguousTopIds;
+    if (least[last].count == least[selected_id_count].count) return error.AmbiguousBottomIds;
 
     return .{
         .part_one = try multiply_ids(most[0..selected_id_count]),
@@ -83,6 +93,7 @@ fn rank(ranking: *Ranking, entry: InventoryEntry, order: std.math.Order) void {
 }
 
 fn multiply_ids(entries: *const [selected_id_count]InventoryEntry) !i64 {
+    // A later zero makes the product zero even if an intermediate product would overflow.
     for (entries) |entry| {
         std.debug.assert(entry.count > 0);
         if (entry.id == 0) return 0;
@@ -147,7 +158,11 @@ test "part one accepts more than six distinct IDs" {
 
 test "both parts match the real puzzle input" {
     const allocator = std.testing.allocator;
-    const input = std.fs.cwd().readFileAlloc(allocator, "inputs/01.txt", puzzle.input_size_max) catch |err| switch (err) {
+    const input = std.fs.cwd().readFileAlloc(
+        allocator,
+        "inputs/01.txt",
+        puzzle.input_size_max,
+    ) catch |err| switch (err) {
         error.FileNotFound => return error.SkipZigTest,
         else => return err,
     };
@@ -204,7 +219,7 @@ fn check_inventory_seed(seed: u64) !void {
 
 fn reference_answers(ids: []const i64) !puzzle.Answers {
     const allocator = std.testing.allocator;
-    var counts = std.AutoHashMap(i64, usize).init(allocator);
+    var counts = std.AutoHashMap(i64, u32).init(allocator);
     defer counts.deinit();
     for (ids) |id| {
         const entry = try counts.getOrPut(id);

@@ -22,9 +22,13 @@ pub fn main() void {
         (switch (err) {
             error.InvalidDay => stderr.writeAll(usage),
             error.DayNotRegistered => stderr.writeAll("No solver registered for that day.\n"),
-            error.InputTooLarge => stderr.print("Input exceeds {d} bytes.\n", .{puzzle.input_size_max}),
+            error.InputTooLarge => stderr.print("Input exceeds {d} bytes.\n", .{
+                puzzle.input_size_max,
+            }),
             else => stderr.print("Error: {s}\n", .{@errorName(err)}),
-        }) catch {};
+        }) catch {
+            // If stderr fails, the exit status still signals the original failure.
+        };
         std.process.exit(1);
     };
 }
@@ -75,6 +79,7 @@ fn parse_day(arg: []const u8) error{InvalidDay}!u8 {
 }
 
 fn read_input(reader: anytype, buffer: []u8) ![]const u8 {
+    // Reserve the last byte to distinguish an exact fit from truncated input.
     std.debug.assert(buffer.len > 0);
     const size = try reader.readAll(buffer);
     std.debug.assert(size <= buffer.len);

@@ -38,7 +38,9 @@ fn shortest_period(barcode: []const u8) usize {
     std.debug.assert(barcode.len > 0);
     std.debug.assert(barcode.len <= puzzle.input_size_max);
 
-    // Every position in a residue class prints from the same instruction.
+    // Positions with the same offset modulo the period share one instruction.
+    // Unknowns can match any color, so only two different known colors rule out a period.
+    // The final repetition may be partial, so the period need not divide the barcode length.
     period: for (1..barcode.len) |length| {
         for (0..length) |offset| {
             var known: u8 = '?';
@@ -67,7 +69,8 @@ test "a single barcode can occupy the entire input buffer" {
 }
 
 test "published barcode examples" {
-    const separate = try solve("rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???\n", &test_storage);
+    const lines = "rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???\n";
+    const separate = try solve(lines, &test_storage);
     try std.testing.expectEqual(@as(i64, 16), separate.part_one);
 
     const input =
@@ -99,7 +102,11 @@ test "line endings and unknown colors" {
 }
 
 test "real barcode input" {
-    const input = std.fs.cwd().readFileAlloc(std.testing.allocator, "inputs/04.txt", puzzle.input_size_max) catch |err| switch (err) {
+    const input = std.fs.cwd().readFileAlloc(
+        std.testing.allocator,
+        "inputs/04.txt",
+        puzzle.input_size_max,
+    ) catch |err| switch (err) {
         error.FileNotFound => return error.SkipZigTest,
         else => return err,
     };

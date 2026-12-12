@@ -12,7 +12,8 @@ zig build
 zig build test --summary all
 ```
 
-Day 01 solves both parts. The runner prints one answer per implemented part, in order. The runner reports errors on stderr and exits with status 1.
+Days 01–04 solve both parts. The runner prints one answer per line, in order.
+On failure it reports the error on stderr and exits with status 1.
 
 ## Add a day
 
