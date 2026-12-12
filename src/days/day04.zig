@@ -1,10 +1,11 @@
 const std = @import("std");
 const puzzle = @import("../puzzle.zig");
 
-pub fn solve(input: []const u8) !puzzle.Answers {
+pub const Scratch = [puzzle.input_size_max]u8;
+
+pub fn solve(input: []const u8, joined: *Scratch) !puzzle.Answers {
     if (input.len > puzzle.input_size_max) return error.InputTooLarge;
 
-    var joined: [puzzle.input_size_max]u8 = undefined;
     var joined_len: usize = 0;
     var part_one: i64 = 0;
     var lines = std.mem.splitScalar(u8, input, '\n');
@@ -54,11 +55,22 @@ fn shortest_period(barcode: []const u8) usize {
     return barcode.len;
 }
 
+var test_storage: Scratch = undefined;
+
+test "a single barcode can occupy the entire input buffer" {
+    const input = try std.testing.allocator.alloc(u8, puzzle.input_size_max);
+    defer std.testing.allocator.free(input);
+    @memset(input, 'r');
+    const answers = try solve(input, &test_storage);
+    try std.testing.expectEqual(@as(i64, 1), answers.part_one);
+    try std.testing.expectEqual(@as(?i64, 1), answers.part_two);
+}
+
 test "published barcode examples" {
-    const separate = try solve("rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???\n");
+    const separate = try solve("rgbrgbrgbr\n?rv\no??v???y\n??bg?v??\n??b?????\n???\n", &test_storage);
     try std.testing.expectEqual(@as(i64, 16), separate.part_one);
 
-    const joined = try solve(
+    const input =
         \\rro??
         \\?g
         \\?g???
@@ -73,16 +85,17 @@ test "published barcode examples" {
         \\??
         \\?????
         \\?r??v?r
-    );
+    ;
+    const joined = try solve(input, &test_storage);
     try std.testing.expectEqual(@as(?i64, 16), joined.part_two);
 }
 
 test "line endings and unknown colors" {
-    const answers = try solve("r?\r\ng\r\n");
+    const answers = try solve("r?\r\ng\r\n", &test_storage);
     try std.testing.expectEqual(@as(i64, 2), answers.part_one);
     try std.testing.expectEqual(@as(?i64, 3), answers.part_two);
-    try std.testing.expectError(error.InvalidBarcode, solve(""));
-    try std.testing.expectError(error.InvalidBarcode, solve("rx"));
+    try std.testing.expectError(error.InvalidBarcode, solve("", &test_storage));
+    try std.testing.expectError(error.InvalidBarcode, solve("rx", &test_storage));
 }
 
 test "real barcode input" {
@@ -92,7 +105,7 @@ test "real barcode input" {
     };
     defer std.testing.allocator.free(input);
 
-    const answers = try solve(input);
+    const answers = try solve(input, &test_storage);
     try std.testing.expectEqual(@as(i64, 8078), answers.part_one);
     try std.testing.expectEqual(@as(?i64, 1857), answers.part_two);
 }

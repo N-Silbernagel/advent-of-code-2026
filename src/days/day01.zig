@@ -10,25 +10,27 @@ const InventoryEntry = struct {
 
 const Ranking = [selected_id_count + 1]InventoryEntry;
 
-pub fn solve(input: []const u8) !puzzle.Answers {
-    const records = if (std.mem.endsWith(u8, input, "\n")) input[0 .. input.len - 1] else input;
-    const record_count = std.mem.count(u8, records, "\n") + 1;
-    const allocator = std.heap.page_allocator;
-    const ids = try allocator.alloc(i64, record_count);
-    defer allocator.free(ids);
+// N one-digit IDs need at least 2*N - 1 bytes, including separators.
+const record_count_max = (puzzle.input_size_max + 1) / 2;
+pub const Scratch = [record_count_max]i64;
 
+pub fn solve(input: []const u8, storage: *Scratch) !puzzle.Answers {
+    if (input.len > puzzle.input_size_max) return error.InputTooLarge;
+    const records = if (std.mem.endsWith(u8, input, "\n")) input[0 .. input.len - 1] else input;
+    var record_count: usize = 0;
     var lines = std.mem.splitScalar(u8, records, '\n');
-    for (ids) |*id| {
-        const record = lines.next().?;
+    while (lines.next()) |record| {
         const line = if (std.mem.endsWith(u8, record, "\r")) record[0 .. record.len - 1] else record;
         if (line.len == 0) return error.InvalidId;
         for (line) |byte| {
             if (!std.ascii.isDigit(byte)) return error.InvalidId;
         }
-        id.* = std.fmt.parseInt(i64, line, 10) catch return error.InvalidId;
+        std.debug.assert(record_count < storage.len);
+        storage[record_count] = std.fmt.parseInt(i64, line, 10) catch return error.InvalidId;
+        record_count += 1;
     }
-    std.debug.assert(lines.next() == null);
 
+    const ids = storage[0..record_count];
     std.mem.sort(i64, ids, {}, std.sort.asc(i64));
     const empty_ranking: Ranking = @splat(.{ .id = 0, .count = 0 });
     var most = empty_ranking;
@@ -93,6 +95,19 @@ fn multiply_ids(entries: *const [selected_id_count]InventoryEntry) !i64 {
     return product;
 }
 
+var test_storage: Scratch = undefined;
+
+test "a full input of single-digit IDs fits with or without a final newline" {
+    const input = try std.testing.allocator.alloc(u8, puzzle.input_size_max);
+    defer std.testing.allocator.free(input);
+    for (input, 0..) |*byte, i| byte.* = if (i % 2 == 0) '1' else '\n';
+    @memcpy(input[0..4], "2\n3\n");
+
+    const answers = try solve(input, &test_storage);
+    try std.testing.expectEqual(@as(i64, 6), answers.part_one);
+    try std.testing.expectEqual(answers, try solve(input[0 .. input.len - 1], &test_storage));
+}
+
 test "both parts match the published example" {
     const input =
         \\57
@@ -119,14 +134,14 @@ test "both parts match the published example" {
         \\
     ;
 
-    const answers = try solve(input);
+    const answers = try solve(input, &test_storage);
     try std.testing.expectEqual(@as(i64, 186276), answers.part_one);
     try std.testing.expectEqual(@as(?i64, 193050), answers.part_two);
 }
 
 test "part one accepts more than six distinct IDs" {
     const input = "574\n332\n993\n494\n741\n439\n679\n574\n332\n993\n494\n574\n332\n993\n";
-    const answers = try solve(input);
+    const answers = try solve(input, &test_storage);
     try std.testing.expectEqual(@as(i64, 574 * 332 * 993), answers.part_one);
 }
 
@@ -138,7 +153,7 @@ test "both parts match the real puzzle input" {
     };
     defer allocator.free(input);
 
-    const answers = try solve(input);
+    const answers = try solve(input, &test_storage);
     try std.testing.expectEqual(@as(i64, 329571312), answers.part_one);
     try std.testing.expectEqual(@as(?i64, 158870400), answers.part_two);
 }
@@ -178,7 +193,7 @@ fn check_inventory_seed(seed: u64) !void {
     var input_storage: [records.len * 4]u8 = undefined;
     var input = std.io.fixedBufferStream(&input_storage);
     for (ids) |id| try input.writer().print("{d}\n", .{id});
-    const actual = solve(input.getWritten());
+    const actual = solve(input.getWritten(), &test_storage);
 
     if (expected) |answers| {
         try std.testing.expectEqual(answers, try actual);

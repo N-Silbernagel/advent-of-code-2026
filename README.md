@@ -20,6 +20,20 @@ Day 01 solves both parts. The runner prints one answer per implemented part, in 
 2. Take a read-only input slice in `solve` and return Part 1 and, when implemented, Part 2. Answers use signed 64-bit integers.
 3. Put the day's example and real-input tests next to the solver. Reference the day module in the root test block so Zig discovers them.
 
+## Memory budget
+
+The runner reserves 1 MiB plus one overflow byte for stdin and 4 KiB for argument
+storage. Large buffers live outside the stack. Only one solver runs per process,
+so Days 01 and 04 share a single scratch area:
+
+- Day 01: 524,288 `i64` IDs (4 MiB). Each ID needs at least one digit and a
+  separator, except that the last separator is optional.
+- Day 04: up to 1 MiB of joined barcode data. Joining lines only removes bytes.
+
+For a new solver that needs large temporary storage, define a fixed-size `Scratch`
+type, add it to the runner's union, and pass `*Scratch` to `solve`. The largest
+member determines the scratch budget. Only read data written by the current call.
+
 ## Regression tests
 
 Each solved part should have two checks through the day's `solve` function.

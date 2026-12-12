@@ -6,7 +6,15 @@ const day03 = @import("days/day03.zig");
 const day04 = @import("days/day04.zig");
 
 const day_max = 25;
+const arg_size_max = 4096;
 const usage = "Usage: aoc <day> < input.txt\n";
+
+// A process runs one day, so only one solver needs scratch space at a time.
+var input_storage: [puzzle.input_size_max + 1]u8 = undefined;
+var scratch: union {
+    inventory: day01.Scratch,
+    barcode: day04.Scratch,
+} = undefined;
 
 pub fn main() void {
     run() catch |err| {
@@ -22,7 +30,7 @@ pub fn main() void {
 }
 
 fn run() !void {
-    var arg_storage: [4096]u8 = undefined;
+    var arg_storage: [arg_size_max]u8 = undefined;
     var arg_allocator = std.heap.FixedBufferAllocator.init(&arg_storage);
     var args = try std.process.argsWithAllocator(arg_allocator.allocator());
     defer args.deinit();
@@ -31,21 +39,29 @@ fn run() !void {
     const day = try parse_day(args.next() orelse return error.InvalidDay);
     if (args.next() != null) return error.InvalidDay;
 
-    const solve: *const fn ([]const u8) anyerror!puzzle.Answers = switch (day) {
-        1 => &day01.solve,
-        2 => &day02.solve,
-        3 => &day03.solve,
-        4 => &day04.solve,
+    const answers = switch (day) {
+        1 => blk: {
+            scratch = .{ .inventory = undefined };
+            break :blk try day01.solve(try read_stdin(), &scratch.inventory);
+        },
+        2 => try day02.solve(try read_stdin()),
+        3 => try day03.solve(try read_stdin()),
+        4 => blk: {
+            scratch = .{ .barcode = undefined };
+            break :blk try day04.solve(try read_stdin(), &scratch.barcode);
+        },
         else => return error.DayNotRegistered,
     };
 
-    var input_storage: [puzzle.input_size_max + 1]u8 = undefined;
-    const input = try read_input(std.io.getStdIn().reader(), &input_storage);
-    std.debug.assert(input.len <= puzzle.input_size_max);
-    const answers: puzzle.Answers = try solve(input);
     const stdout = std.io.getStdOut().writer();
     try stdout.print("{d}\n", .{answers.part_one});
     if (answers.part_two) |part_two| try stdout.print("{d}\n", .{part_two});
+}
+
+fn read_stdin() ![]const u8 {
+    const input = try read_input(std.io.getStdIn().reader(), &input_storage);
+    std.debug.assert(input.len <= puzzle.input_size_max);
+    return input;
 }
 
 fn parse_day(arg: []const u8) error{InvalidDay}!u8 {
